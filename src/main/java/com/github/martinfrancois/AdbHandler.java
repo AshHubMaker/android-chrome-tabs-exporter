@@ -37,6 +37,7 @@ public class AdbHandler implements AutoCloseable {
 
     public AdbHandler(ExportConsole console) {
         this.console = console;
+        console.progress("Downloading ADB...");
         adbExecutable = downloadAdbExecutable();
         validateAdbExecutable();
     }
@@ -110,6 +111,8 @@ public class AdbHandler implements AutoCloseable {
     private void validateAdbExecutable() {
         if (adbExecutable == null || !adbExecutable.exists()) {
             console.error("Failed to download ADB executable.");
+        } else {
+            console.progress("ADB ready. Looking for your phone...");
         }
     }
 
@@ -148,7 +151,9 @@ public class AdbHandler implements AutoCloseable {
                 } else if (error.contains("device unauthorized")) {
                     console.error("Please accept the USB debugging prompt on your phone to continue. Retrying in 3 seconds...");
                     retry();
-                } else if (!((adbPort.equals(output.trim()) || output.isBlank()) && exitCode == 0)) {
+                } else if (exitCode == 0 && (adbPort.equals(output.trim()) || output.isBlank())) {
+                    console.progress("Phone found. Connecting to Chrome...");
+                } else {
                     console.error("adb command did not behave as expected, resulted in:\n" + "Output: " + output + "\nError: " + error + "\nExit code: " + exitCode);
                 }
             } catch (IOException | InterruptedException e) {

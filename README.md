@@ -115,8 +115,10 @@ contain the native libraries for Windows or macOS.
 ```
 
 In the window that opens, click "Choose Directory", pick where the Excel file should go,
-then click "Export Android Tabs". The text area below the button shows progress and
-errors. Messages you may see:
+then click "Export Android Tabs". The console below the button shows when the app
+downloads ADB, finds your phone, connects to Chrome, reads the tabs and writes the
+Excel file. If Chrome returns an HTTP error, the export stops without creating a file.
+Messages you may see:
 
 - "No android device found." The phone is not connected, not unlocked, or USB debugging
   is off. The message also suggests opening Chrome, replugging the cable, and trying

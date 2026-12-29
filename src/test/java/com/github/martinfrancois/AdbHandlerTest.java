@@ -150,6 +150,7 @@ class AdbHandlerTest {
             System.setProperty("java.io.tmpdir", savedTmpDir);
         }
         Path adbDir = executable.toPath().getParent();
+        assertThat(console.progress()).containsExactly("Downloading ADB...", "ADB ready. Looking for your phone...");
         assertThat(executable).exists();
         // Every export leaves this server running, and Windows can't delete a running program.
         // With another server still up, adb would use that one instead of starting its own.
@@ -241,6 +242,7 @@ class AdbHandlerTest {
 
         // The real adb binary really answers "no devices/emulators found" on this machine.
         waitUntil(() -> console.anyErrorContains("No android device found"));
+        assertThat(console.progress()).doesNotContain("Phone found. Connecting to Chrome...");
         assertThat(console.anyErrorContains("Retrying in 3 seconds...")).isTrue();
         assertThat(console.errors())
                 .filteredOn(message -> message.startsWith("No android device found"))
@@ -299,7 +301,8 @@ class AdbHandlerTest {
         assertThat(console.progress()).containsExactly(
                 "Port 50000 is already in use, trying port 50001...",
                 "Port 50001 is already in use, trying port 50002...",
-                "Port 50002 is already in use, trying port 50003...");
+                "Port 50002 is already in use, trying port 50003...",
+                "Phone found. Connecting to Chrome...");
     }
 
     @Test
@@ -320,6 +323,7 @@ class AdbHandlerTest {
 
         assertThat(port).isEqualTo("50000");
         assertThat(console.anyErrorContains("Please accept the USB debugging prompt on your phone")).isTrue();
+        assertThat(console.progress()).containsOnlyOnce("Phone found. Connecting to Chrome...");
         assertThat(console.anyErrorContains("Retrying in 3 seconds...")).isTrue();
         assertThat(marker).exists();
     }
@@ -337,6 +341,7 @@ class AdbHandlerTest {
         String port = handler.forwardPortToChromeDevtools("50000");
 
         assertThat(port).isEqualTo("50000");
+        assertThat(console.progress()).doesNotContain("Phone found. Connecting to Chrome...");
         assertThat(console.errors()).hasSize(1);
         assertThat(console.errors().getFirst())
                 .startsWith("adb command did not behave as expected, resulted in:")
@@ -372,6 +377,7 @@ class AdbHandlerTest {
         String port = handler.forwardPortToChromeDevtools("50000");
 
         assertThat(port).isEqualTo("50000");
+        assertThat(console.progress()).containsOnlyOnce("Phone found. Connecting to Chrome...");
         assertThat(console.errors()).isEmpty();
     }
 

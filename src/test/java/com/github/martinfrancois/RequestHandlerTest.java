@@ -8,6 +8,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -17,6 +18,8 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,6 +83,35 @@ class RequestHandlerTest {
 
         assertThat(result).isEqualTo(body);
         assertThat(console.errors()).isEmpty();
+    }
+
+    @Test
+    void reportsExportStepsInOrderEvenWhenChromeHasNoTabs(@TempDir Path directory) throws IOException {
+        respondWith("/json/list", 200, "[]");
+
+        assertThat(TabsExporter.exportFromChrome(baseUrl() + "/json/list", directory, console)).isTrue();
+
+        try (var files = Files.list(directory)) {
+            Path workbook = files.findFirst().orElseThrow();
+            assertThat(workbook).isNotEmptyFile();
+            assertThat(console.progress()).containsExactly(
+                    "Connected to Chrome. Reading tabs...",
+                    "Found 0 tabs.",
+                    "Writing Excel file...",
+                    "Excel file created successfully: " + workbook);
+        }
+        assertThat(console.errors()).isEmpty();
+    }
+
+    @Test
+    void failedTabRequestDoesNotReportSuccessOrWriteAWorkbook(@TempDir Path directory) throws IOException {
+        respondWith("/json/list", 503, "unavailable");
+
+        assertThat(TabsExporter.exportFromChrome(baseUrl() + "/json/list", directory, console)).isFalse();
+
+        assertThat(console.errors()).containsExactly("HTTP Request failed with status code: 503");
+        assertThat(console.progress()).isEmpty();
+        assertThat(directory).isEmptyDirectory();
     }
 
     @Test

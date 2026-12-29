@@ -25,16 +25,26 @@ public final class TabsExporter {
     public static boolean export(String filePath, ExportConsole console) {
         try (AdbHandler adbHandler = new AdbHandler(console)) {
             String port = adbHandler.forwardPortToChromeDevtools(DEFAULT_ADB_PORT);
-            String tabsJson = RequestHandler.get("http://localhost:" + port + "/json/list", console);
-            TreeSet<Tab> tabs = AndroidChromeTabsProcessor.toTreeSet(tabsJson, console);
-
-            Path exportFile = writeExport(Path.of(filePath), LocalDate.now(), tabs);
-            console.progress("Excel file created successfully: " + exportFile);
-            return true;
+            return exportFromChrome("http://localhost:" + port + "/json/list", Path.of(filePath), console);
         } catch(Exception e) {
             console.error(Throwables.getStackTraceAsString(e));
             return false;
         }
+    }
+
+    static boolean exportFromChrome(String tabsUrl, Path directory, ExportConsole console) throws IOException {
+        String tabsJson = RequestHandler.get(tabsUrl, console);
+        if (tabsJson == null) {
+            // An HTTP error was already reported. Don't turn it into a successful empty export.
+            return false;
+        }
+        console.progress("Connected to Chrome. Reading tabs...");
+        TreeSet<Tab> tabs = AndroidChromeTabsProcessor.toTreeSet(tabsJson, console);
+
+        console.progress("Writing Excel file...");
+        Path exportFile = writeExport(directory, LocalDate.now(), tabs);
+        console.progress("Excel file created successfully: " + exportFile);
+        return true;
     }
 
     /** Writes the tabs to a new export file in the directory and returns that file. */
